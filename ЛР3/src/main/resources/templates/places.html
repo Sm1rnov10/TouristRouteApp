@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Туристические места</title>
+    <style>
+body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+        }
+
+        header {
+            background: #3CB371;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        main {
+            max-width: 1600px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border-bottom: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        th {
+            background: #edf1f5;
+        }
+
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px;
+            margin: 5px 0 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #2E8B57;
+            color: white;
+            padding: 9px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+            text-decoration: none;
+            width: auto;
+        }
+
+        .btn:hover {
+            background: #1f6391;
+        }
+
+        .danger {
+            background: #c0392b;
+        }
+
+        .danger:hover {
+            background: #922b21;
+        }
+
+        .actions {
+            min-width: 150px;
+        }
+
+        .actions .btn {
+            display: block;
+            width: 140px;
+            margin-bottom: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .description {
+            min-width: 180px;
+            max-width: 300px;
+        }
+
+        .coordinates {
+            min-width: 135px;
+        }
+
+        .error {
+            color: #c0392b;
+            margin-bottom: 15px;
+        }
+        .cost-column {
+            min-width: 110px;
+            white-space: nowrap;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Туристические места</h1>
+</header>
+
+<main>
+    <a th:href="@{/}" class="back">← На главную</a>
+
+    <!-- Таблица туристических мест -->
+    <div class="panel">
+        <h2>Список туристических мест</h2>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Описание</th>
+                    <th>Город и адрес</th>
+                    <th>Координаты</th>
+                    <th>Категория</th>
+                    <th class="cost-column">Стоимость</th>
+                    <th>Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${places}">
+                    <td th:text="${p.name}"></td>
+                    <td><div class="description" th:text="${p.description}"></div></td>
+                    <td th:text="${p.address}"></td>
+                    <td><div class="coordinates" th:text="${p.coordinates}"></div></td>
+                    <td th:text="${p.category}"></td>
+                    <td class="cost-column"
+                        th:text="${#numbers.formatDecimal(p.cost, 1, 'WHITESPACE', 2, 'COMMA')}"></td>
+                    <td>
+                        <div class="actions">
+                            <a th:href="@{/places(editId=${p.id})}" class="btn">Редактировать</a>
+
+                            <form th:action="@{/places/{id}/delete(id=${p.id})}" method="post">
+                                <input type="submit" value="Удалить" class="btn danger"
+                                       onclick="return confirm('Удалить это место из базы данных и всех маршрутов?');"/>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Форма добавления и редактирования -->
+    <div class="panel">
+        <h2>Добавление и редактирование места</h2>
+        <form th:action="@{/places/save}" th:object="${place}" method="post">
+            <input type="hidden" th:field="*{id}"/>
+            <div class="form-grid">
+                <div>
+                    <label for="name">Название</label>
+                    <input type="text" id="name" th:field="*{name}" required="required"/>
+                </div>
+                <div>
+                    <label for="category">Категория</label>
+                    <input type="text" id="category" th:field="*{category}" required="required"/>
+                </div>
+                <div>
+                    <label for="address">Город и адрес</label>
+                    <input type="text" id="address" th:field="*{address}" required="required"/>
+                </div>
+                <div>
+                    <label for="coordinates">Координаты</label>
+                    <input type="text" id="coordinates" th:field="*{coordinates}"/>
+                </div>
+                <div>
+                    <label for="cost">Стоимость</label>
+                    <input type="number" id="cost" th:field="*{cost}" min="0" step="0.01" required="required"/>
+                </div>
+            </div>
+
+            <label for="description">Описание</label>
+            <textarea id="description" th:field="*{description}" rows="4"></textarea>
+
+            <p class="error" th:if="${error}" th:text="${error}"></p>
+
+            <input type="submit" value="Сохранить" class="btn"/>
+            <a th:href="@{/places}" class="btn">Очистить</a>
+        </form>
+    </div>
+</main>
+
+</body>
+</html>
